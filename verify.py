@@ -1,20 +1,18 @@
 import sys
 import yaml
-from app import Workspace, preview
+from domain import Workspace, Team, Stage, Size
 
 doc, *objects = yaml.safe_load_all(sys.stdin)
-request = Workspace.model_validate(doc["spec"])
-expected = preview(request)["namespace"]
+data = doc["spec"]
+request = Workspace(Team(data["team"]), Stage(data["stage"]), Size(data["size"]))
 items = [obj["spec"]["forProvider"]["manifest"] for obj in objects]
 by_kind = {obj["kind"]: obj for obj in items}
 assert len(items) == 2
-assert by_kind["Namespace"]["metadata"]["name"] == expected == doc["metadata"]["name"]
+namespace = by_kind["Namespace"]["metadata"]
+assert namespace["name"] == request.namespace == doc["metadata"]["name"]
+assert namespace["labels"]["team"] == request.team.name
+assert namespace["labels"]["pod-security.kubernetes.io/enforce"] == "restricted"
 quota = by_kind["ResourceQuota"]
-assert quota["metadata"]["namespace"] == expected
-factor = 1 if request.size == "small" else 2
-assert quota["spec"]["hard"] == {
-    "requests.cpu": str(factor),
-    "requests.memory": f"{2 * factor}Gi",
-    "pods": str(5 * factor),
-}
+assert quota["metadata"]["namespace"] == request.namespace
+assert quota["spec"]["hard"] == request.size.quota
 print(yaml.safe_dump_all(items, sort_keys=False))

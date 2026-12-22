@@ -32,7 +32,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/Workspace"
+                                "$ref": "#/components/schemas/Request"
                             }
                         }
                     },
@@ -43,7 +43,9 @@
                         "description": "Successful Response",
                         "content": {
                             "application/json": {
-                                "schema": {}
+                                "schema": {
+                                    "$ref": "#/components/schemas/Preview"
+                                }
                             }
                         }
                     },
@@ -75,6 +77,70 @@
                 },
                 "type": "object",
                 "title": "HTTPValidationError"
+            },
+            "Preview": {
+                "properties": {
+                    "namespace": {
+                        "type": "string",
+                        "title": "Namespace"
+                    },
+                    "quota": {
+                        "additionalProperties": {
+                            "type": "string"
+                        },
+                        "type": "object",
+                        "title": "Quota"
+                    },
+                    "yaml": {
+                        "type": "string",
+                        "title": "Yaml"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "namespace",
+                    "quota",
+                    "yaml"
+                ],
+                "title": "Preview"
+            },
+            "Request": {
+                "properties": {
+                    "team": {
+                        "type": "string",
+                        "title": "Team"
+                    },
+                    "stage": {
+                        "$ref": "#/components/schemas/Stage"
+                    },
+                    "size": {
+                        "$ref": "#/components/schemas/Size"
+                    }
+                },
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                    "team",
+                    "stage",
+                    "size"
+                ],
+                "title": "Request"
+            },
+            "Size": {
+                "type": "string",
+                "enum": [
+                    "small",
+                    "medium"
+                ],
+                "title": "Size"
+            },
+            "Stage": {
+                "type": "string",
+                "enum": [
+                    "dev",
+                    "test"
+                ],
+                "title": "Stage"
             },
             "ValidationError": {
                 "properties": {
@@ -115,39 +181,6 @@
                     "type"
                 ],
                 "title": "ValidationError"
-            },
-            "Workspace": {
-                "properties": {
-                    "team": {
-                        "type": "string",
-                        "pattern": "^[a-z][a-z0-9-]{1,22}[a-z0-9]$",
-                        "title": "Team"
-                    },
-                    "stage": {
-                        "type": "string",
-                        "enum": [
-                            "dev",
-                            "test"
-                        ],
-                        "title": "Stage"
-                    },
-                    "size": {
-                        "type": "string",
-                        "enum": [
-                            "small",
-                            "medium"
-                        ],
-                        "title": "Size"
-                    }
-                },
-                "additionalProperties": false,
-                "type": "object",
-                "required": [
-                    "team",
-                    "stage",
-                    "size"
-                ],
-                "title": "Workspace"
             }
         }
     }

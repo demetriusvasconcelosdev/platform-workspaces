@@ -30,3 +30,18 @@ def test_policy():
         {"cpu": 3},
     ]:
         assert request(**bad).status_code == 422
+
+
+def test_resize_preserves_identity():
+    from application import RequestWorkspace
+
+    class Renderer:
+        def render(self, workspace):
+            return workspace.namespace
+
+    service = RequestWorkspace(Renderer())
+    small = service.execute("loja", "dev", "small")
+    medium = service.execute("loja", "dev", "medium")
+    assert small["yaml"] == medium["yaml"] == "ws-loja-dev"
+    assert small["quota"]["pods"] == "5"
+    assert medium["quota"]["requests.memory"] == "4Gi"

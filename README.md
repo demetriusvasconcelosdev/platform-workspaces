@@ -58,3 +58,7 @@ Abra o [Swagger UI](http://localhost:8000/docs) com o serviço em execução ou 
 ![Operações no Swagger UI](docs/swagger.png)
 
 </details>
+
+## Separação das regras
+
+[Team, Workspace e Size](domain.py) definem a identidade do ambiente e as cotas sem importar FastAPI ou YAML. O [caso de uso](application.py) depende de uma porta de renderização. O [adaptador Crossplane](adapters.py) produz o recurso composto. A resposta HTTP inclui a cota calculada pelo domínio para que o cliente possa revisá-la. A verificação local compara os recursos produzidos pelo Crossplane com essa política e confere os rótulos de segurança do namespace.

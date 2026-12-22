@@ -1,23 +1,30 @@
-from typing import Literal
-import yaml
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, ConfigDict
+from fastapi import HTTPException
+from application import RequestWorkspace
+from adapters import Crossplane
+from domain import Stage, Size
 from web import app
 
 
-class Workspace(BaseModel):
+class Request(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    team: str = Field(pattern="^[a-z][a-z0-9-]{1,22}[a-z0-9]$")
-    stage: Literal["dev", "test"]
-    size: Literal["small", "medium"]
+    team: str
+    stage: Stage
+    size: Size
+
+
+class Preview(BaseModel):
+    namespace: str
+    quota: dict[str, str]
+    yaml: str
+
+
+use_case = RequestWorkspace(Crossplane())
 
 
 @app.post("/workspaces/preview", summary="Gerar recurso Crossplane para revisão")
-def preview(req: Workspace):
-    name = f"ws-{req.team}-{req.stage}"
-    manifest = {
-        "apiVersion": "platform.example.org/v1alpha1",
-        "kind": "XWorkspace",
-        "metadata": {"name": name},
-        "spec": req.model_dump(),
-    }
-    return {"namespace": name, "yaml": yaml.safe_dump(manifest, sort_keys=False)}
+def preview(req: Request) -> Preview:
+    try:
+        return Preview(**use_case.execute(**req.model_dump()))
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e

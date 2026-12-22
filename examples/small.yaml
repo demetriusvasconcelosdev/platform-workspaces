@@ -1,0 +1,8 @@
+apiVersion: platform.example.org/v1alpha1
+kind: XWorkspace
+metadata:
+  name: ws-catalogo-dev
+spec:
+  team: catalogo
+  stage: dev
+  size: small

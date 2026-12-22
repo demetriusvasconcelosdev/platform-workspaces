@@ -1,0 +1,82 @@
+apiVersion: apiextensions.crossplane.io/v1
+kind: Composition
+metadata:
+  name: team-workspaces
+spec:
+  compositeTypeRef:
+    apiVersion: platform.example.org/v1alpha1
+    kind: XWorkspace
+  mode: Pipeline
+  pipeline:
+    - step: namespace-and-quota
+      functionRef:
+        name: patch-and-transform
+      input:
+        apiVersion: pt.fn.crossplane.io/v1beta1
+        kind: Resources
+        resources:
+          - name: namespace
+            base:
+              apiVersion: kubernetes.crossplane.io/v1alpha2
+              kind: Object
+              spec:
+                providerConfigRef:
+                  name: workload
+                forProvider:
+                  manifest:
+                    apiVersion: v1
+                    kind: Namespace
+                    metadata:
+                      labels:
+                        platform: workspaces
+                        pod-security.kubernetes.io/enforce: restricted
+            patches:
+              - type: CombineFromComposite
+                combine: &naming
+                  variables:
+                    - fromFieldPath: spec.team
+                    - fromFieldPath: spec.stage
+                  strategy: string
+                  string:
+                    fmt: "ws-%s-%s"
+                toFieldPath: spec.forProvider.manifest.metadata.name
+              - type: FromCompositeFieldPath
+                fromFieldPath: spec.team
+                toFieldPath: spec.forProvider.manifest.metadata.labels.team
+          - name: quota
+            base:
+              apiVersion: kubernetes.crossplane.io/v1alpha2
+              kind: Object
+              spec:
+                providerConfigRef:
+                  name: workload
+                forProvider:
+                  manifest:
+                    apiVersion: v1
+                    kind: ResourceQuota
+                    metadata:
+                      name: budget
+                    spec:
+                      hard: {}
+            patches:
+              - type: CombineFromComposite
+                combine: *naming
+                toFieldPath: spec.forProvider.manifest.metadata.namespace
+              - type: FromCompositeFieldPath
+                fromFieldPath: spec.size
+                toFieldPath: 'spec.forProvider.manifest.spec.hard[requests.cpu]'
+                transforms:
+                  - type: map
+                    map: {small: "1", medium: "2"}
+              - type: FromCompositeFieldPath
+                fromFieldPath: spec.size
+                toFieldPath: 'spec.forProvider.manifest.spec.hard[requests.memory]'
+                transforms:
+                  - type: map
+                    map: {small: 2Gi, medium: 4Gi}
+              - type: FromCompositeFieldPath
+                fromFieldPath: spec.size
+                toFieldPath: spec.forProvider.manifest.spec.hard.pods
+                transforms:
+                  - type: map
+                    map: {small: "5", medium: "10"}

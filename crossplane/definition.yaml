@@ -1,0 +1,33 @@
+apiVersion: apiextensions.crossplane.io/v1
+kind: CompositeResourceDefinition
+metadata:
+  name: xworkspaces.platform.example.org
+spec:
+  group: platform.example.org
+  names:
+    kind: XWorkspace
+    plural: xworkspaces
+  defaultCompositionRef:
+    name: team-workspaces
+  versions:
+    - name: v1alpha1
+      served: true
+      referenceable: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          required: [spec]
+          properties:
+            spec:
+              type: object
+              required: [team, stage, size]
+              properties:
+                team:
+                  type: string
+                  pattern: '^[a-z][a-z0-9-]{1,22}[a-z0-9]$'
+                stage:
+                  type: string
+                  enum: [dev, test]
+                size:
+                  type: string
+                  enum: [small, medium]
